@@ -1,4 +1,4 @@
-package com.cibertec.biblioteca.exception;
+package com.cibertec.biblioteca.exceptions;
 
 /** HTTP 422 - la cantidad solicitada supera el stock */
 public class StockInsuficienteException extends RuntimeException {

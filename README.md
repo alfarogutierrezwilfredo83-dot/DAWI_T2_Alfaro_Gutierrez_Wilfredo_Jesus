@@ -4,7 +4,7 @@ API REST de Biblioteca: Spring Boot 3.3 + Spring Data JPA + MySQL (Java 17).
 
 ## Puesta en marcha
 1. Ejecutar `database/biblioteca.sql` en MySQL.
-2. Ajustar usuario/clave en `src/main/resources/application.properties`.
+2. Ajustar usuario/clave en `src/main/resources/application.yaml`.
 3. STS: *File > Import > Existing Maven Projects*, luego *Run As > Spring Boot App*.
 4. API en `http://localhost:8080/api/libros`.
 
@@ -47,3 +47,17 @@ mvn clean verify
 - Sin `@Autowired`: inyección por constructor (máx. 2 parámetros).
 - Se inyectan interfaces (`LibroService`, `LibroRepository`), no clases concretas.
 - Ningún constructor con más de 3 parámetros (DTOs y entidad con getters/setters).
+
+## Estructura (misma que la vista en clase)
+```
+src/main/java/com/cibertec/biblioteca
+  configuration/  GlobalExceptionHandler
+  controllers/    LibroController
+  exceptions/     excepciones propias (404, 409, 400, 422)
+  models/         LibroEntity, LibroDTO, ReservaDTO, ErrorResponse
+  repositories/   ILibroRepository
+  services/       ILibroService, LibroService
+src/test/java/com/cibertec/biblioteca
+  controllers/    LibroControllerTest
+  services/       LibroServiceTest
+```

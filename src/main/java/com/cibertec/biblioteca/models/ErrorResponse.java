@@ -1,4 +1,4 @@
-package com.cibertec.biblioteca.dto;
+package com.cibertec.biblioteca.models;
 
 import org.springframework.http.HttpStatus;
 

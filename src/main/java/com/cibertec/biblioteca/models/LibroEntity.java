@@ -1,10 +1,15 @@
-package com.cibertec.biblioteca.entity;
+package com.cibertec.biblioteca.models;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "libros")
-public class Libro {
+public class LibroEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -21,9 +26,6 @@ public class Libro {
 
     @Column(name = "stock", nullable = false)
     private Integer stock;
-
-    public Libro() {
-    }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

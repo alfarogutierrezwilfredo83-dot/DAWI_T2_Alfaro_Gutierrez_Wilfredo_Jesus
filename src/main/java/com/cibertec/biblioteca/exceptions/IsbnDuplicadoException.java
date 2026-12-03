@@ -1,4 +1,4 @@
-package com.cibertec.biblioteca.exception;
+package com.cibertec.biblioteca.exceptions;
 
 /** HTTP 409 */
 public class IsbnDuplicadoException extends RuntimeException {

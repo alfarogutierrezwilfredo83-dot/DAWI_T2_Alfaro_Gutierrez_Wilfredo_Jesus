@@ -1,8 +1,8 @@
-package com.cibertec.biblioteca.dto;
+package com.cibertec.biblioteca.models;
 
 import jakarta.validation.constraints.NotNull;
 
-public class ReservaRequest {
+public class ReservaDTO {
 
     @NotNull(message = "La cantidad es obligatoria")
     private Integer cantidad;

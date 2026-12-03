@@ -1,4 +1,4 @@
-package com.cibertec.biblioteca.exception;
+package com.cibertec.biblioteca.exceptions;
 
 /** HTTP 400 */
 public class CantidadInvalidaException extends RuntimeException {

@@ -1,4 +1,4 @@
-package com.cibertec.biblioteca.dto;
+package com.cibertec.biblioteca.models;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -6,7 +6,10 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-public class LibroRequest {
+/** Se usa como cuerpo de la petición (LibroRequest) y como respuesta (LibroResponse). */
+public class LibroDTO {
+
+    private Long id;
 
     @NotBlank(message = "El título es obligatorio")
     @Size(max = 100, message = "El título no puede superar los 100 caracteres")
@@ -24,6 +27,8 @@ public class LibroRequest {
     @Min(value = 0, message = "El stock debe ser mayor o igual a cero")
     private Integer stock;
 
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
     public String getTitulo() { return titulo; }
     public void setTitulo(String titulo) { this.titulo = titulo; }
     public String getAutor() { return autor; }

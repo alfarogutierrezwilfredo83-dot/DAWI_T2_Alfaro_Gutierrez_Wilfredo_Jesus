@@ -1,4 +1,4 @@
-package com.cibertec.biblioteca.exception;
+package com.cibertec.biblioteca.exceptions;
 
 /** HTTP 404 */
 public class LibroNoEncontradoException extends RuntimeException {

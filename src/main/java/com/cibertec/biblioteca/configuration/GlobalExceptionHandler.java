@@ -1,6 +1,11 @@
-package com.cibertec.biblioteca.exception;
+package com.cibertec.biblioteca.configuration;
 
-import com.cibertec.biblioteca.dto.ErrorResponse;
+import com.cibertec.biblioteca.exceptions.CantidadInvalidaException;
+import com.cibertec.biblioteca.exceptions.IsbnDuplicadoException;
+import com.cibertec.biblioteca.exceptions.LibroNoEncontradoException;
+import com.cibertec.biblioteca.exceptions.SinStockException;
+import com.cibertec.biblioteca.exceptions.StockInsuficienteException;
+import com.cibertec.biblioteca.models.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
