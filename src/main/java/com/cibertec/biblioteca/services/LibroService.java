@@ -1,16 +1,13 @@
 package com.cibertec.biblioteca.services;
 
-import com.cibertec.biblioteca.exceptions.CantidadInvalidaException;
-import com.cibertec.biblioteca.exceptions.IsbnDuplicadoException;
-import com.cibertec.biblioteca.exceptions.LibroNoEncontradoException;
-import com.cibertec.biblioteca.exceptions.SinStockException;
-import com.cibertec.biblioteca.exceptions.StockInsuficienteException;
 import com.cibertec.biblioteca.models.LibroDTO;
 import com.cibertec.biblioteca.models.LibroEntity;
 import com.cibertec.biblioteca.models.ReservaDTO;
 import com.cibertec.biblioteca.repositories.ILibroRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -42,7 +39,8 @@ public class LibroService implements ILibroService {
     }
 
     private LibroEntity obtener(Long id) {
-        return repository.findById(id).orElseThrow(() -> new LibroNoEncontradoException(id));
+        return repository.findById(id).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró el libro con id " + id));
     }
 
     // ---------------------------- casos de uso ----------------------------
@@ -50,7 +48,8 @@ public class LibroService implements ILibroService {
     @Transactional
     public LibroDTO crear(LibroDTO libro) {
         if (repository.existsByIsbn(libro.getIsbn())) {
-            throw new IsbnDuplicadoException(libro.getIsbn());
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "El ISBN " + libro.getIsbn() + " ya está registrado");
         }
         LibroEntity entity = new LibroEntity();
         copiarDatos(libro, entity);
@@ -74,7 +73,8 @@ public class LibroService implements ILibroService {
     public LibroDTO actualizar(Long id, LibroDTO libro) {
         LibroEntity entity = obtener(id);                                // 404
         if (repository.existsByIsbnAndIdNot(libro.getIsbn(), id)) {      // 409
-            throw new IsbnDuplicadoException(libro.getIsbn());
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "El ISBN " + libro.getIsbn() + " pertenece a otro libro");
         }
         copiarDatos(libro, entity);
         return aDTO(repository.save(entity));
@@ -93,13 +93,16 @@ public class LibroService implements ILibroService {
 
         int cantidad = reserva.getCantidad();
         if (cantidad <= 0) {                                             // 400
-            throw new CantidadInvalidaException("La cantidad a reservar debe ser mayor que cero");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "La cantidad a reservar debe ser mayor que cero");
         }
         if (entity.getStock() == 0) {                                    // 409
-            throw new SinStockException(entity.getTitulo());
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "El libro '" + entity.getTitulo() + "' no tiene stock disponible");
         }
         if (cantidad > entity.getStock()) {                              // 422
-            throw new StockInsuficienteException(cantidad, entity.getStock());
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
+                    "Stock insuficiente: se solicitaron " + cantidad + " ejemplares y solo hay " + entity.getStock());
         }
         entity.setStock(entity.getStock() - cantidad);                   // 200
         return aDTO(repository.save(entity));

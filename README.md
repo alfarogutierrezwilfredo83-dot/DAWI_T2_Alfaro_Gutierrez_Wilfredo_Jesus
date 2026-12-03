@@ -48,16 +48,21 @@ mvn clean verify
 - Se inyectan interfaces (`LibroService`, `LibroRepository`), no clases concretas.
 - Ningún constructor con más de 3 parámetros (DTOs y entidad con getters/setters).
 
-## Estructura (misma que la vista en clase)
+## Estructura (igual a la vista en clase)
 ```
 src/main/java/com/cibertec/biblioteca
-  configuration/  GlobalExceptionHandler
+  configuration/  GlobalExceptionHandler, LibroModelAssembler
   controllers/    LibroController
-  exceptions/     excepciones propias (404, 409, 400, 422)
-  models/         LibroEntity, LibroDTO, ReservaDTO, ErrorResponse
+  models/         ErrorResponse, LibroDTO, LibroEntity, ReservaDTO
   repositories/   ILibroRepository
   services/       ILibroService, LibroService
+  BibliotecaApplication
+src/main/resources/application.yaml
 src/test/java/com/cibertec/biblioteca
   controllers/    LibroControllerTest
   services/       LibroServiceTest
+  BibliotecaApplicationTests   (usa H2 en memoria, no requiere MySQL)
 ```
+Los errores 404/409/422/400 del negocio se lanzan con `ResponseStatusException` y los
+convierte `GlobalExceptionHandler` al formato `ErrorResponse` del swagger.
+Las respuestas incluyen `_links` (HATEOAS) generados por `LibroModelAssembler`.

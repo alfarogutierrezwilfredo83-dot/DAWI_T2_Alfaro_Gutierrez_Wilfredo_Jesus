@@ -1,19 +1,17 @@
 package com.cibertec.biblioteca.services;
 
 import com.cibertec.biblioteca.models.LibroDTO;
-import com.cibertec.biblioteca.models.ReservaDTO;
 import com.cibertec.biblioteca.models.LibroEntity;
-import com.cibertec.biblioteca.exceptions.CantidadInvalidaException;
-import com.cibertec.biblioteca.exceptions.IsbnDuplicadoException;
-import com.cibertec.biblioteca.exceptions.LibroNoEncontradoException;
-import com.cibertec.biblioteca.exceptions.SinStockException;
-import com.cibertec.biblioteca.exceptions.StockInsuficienteException;
+import com.cibertec.biblioteca.models.ReservaDTO;
 import com.cibertec.biblioteca.repositories.ILibroRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.function.Executable;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -44,19 +42,24 @@ class LibroServiceTest {
         return libro;
     }
 
-    private LibroDTO request(String isbn, int stock) {
-        LibroDTO request = new LibroDTO();
-        request.setTitulo("  Clean Code ");
-        request.setAutor(" Robert C. Martin ");
-        request.setIsbn(isbn);
-        request.setStock(stock);
-        return request;
+    private LibroDTO dto(String isbn, int stock) {
+        LibroDTO dto = new LibroDTO();
+        dto.setTitulo("  Clean Code ");
+        dto.setAutor(" Robert C. Martin ");
+        dto.setIsbn(isbn);
+        dto.setStock(stock);
+        return dto;
     }
 
     private ReservaDTO reserva(int cantidad) {
-        ReservaDTO request = new ReservaDTO();
-        request.setCantidad(cantidad);
-        return request;
+        ReservaDTO reserva = new ReservaDTO();
+        reserva.setCantidad(cantidad);
+        return reserva;
+    }
+
+    private void assertEstado(HttpStatus esperado, Executable accion) {
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, accion);
+        assertEquals(esperado, ex.getStatusCode());
     }
 
     // ------------------------------ crear ------------------------------
@@ -69,7 +72,7 @@ class LibroServiceTest {
             return l;
         });
 
-        LibroDTO response = service.crear(request("9780132350884", 10));
+        LibroDTO response = service.crear(dto("9780132350884", 10));
 
         assertEquals(1L, response.getId());
         assertEquals("Clean Code", response.getTitulo());
@@ -78,10 +81,10 @@ class LibroServiceTest {
     }
 
     @Test
-    void crear_lanzaConflictoSiIsbnDuplicado() {
+    void crear_lanza409SiIsbnDuplicado() {
         when(repository.existsByIsbn("9780132350884")).thenReturn(true);
 
-        assertThrows(IsbnDuplicadoException.class, () -> service.crear(request("9780132350884", 10)));
+        assertEstado(HttpStatus.CONFLICT, () -> service.crear(dto("9780132350884", 10)));
         verify(repository, never()).save(any(LibroEntity.class));
     }
 
@@ -104,10 +107,10 @@ class LibroServiceTest {
     }
 
     @Test
-    void buscarPorId_lanzaNotFoundSiNoExiste() {
+    void buscarPorId_lanza404SiNoExiste() {
         when(repository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThrows(LibroNoEncontradoException.class, () -> service.buscarPorId(99L));
+        assertEstado(HttpStatus.NOT_FOUND, () -> service.buscarPorId(99L));
     }
 
     // ---------------------------- actualizar ---------------------------
@@ -118,27 +121,25 @@ class LibroServiceTest {
         when(repository.existsByIsbnAndIdNot("9780134685991", 1L)).thenReturn(false);
         when(repository.save(existente)).thenReturn(existente);
 
-        LibroDTO response = service.actualizar(1L, request("9780134685991", 20));
+        LibroDTO response = service.actualizar(1L, dto("9780134685991", 20));
 
         assertEquals("9780134685991", response.getIsbn());
         assertEquals(20, response.getStock());
     }
 
     @Test
-    void actualizar_lanzaNotFoundSiNoExiste() {
+    void actualizar_lanza404SiNoExiste() {
         when(repository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThrows(LibroNoEncontradoException.class,
-                () -> service.actualizar(99L, request("9780134685991", 1)));
+        assertEstado(HttpStatus.NOT_FOUND, () -> service.actualizar(99L, dto("9780134685991", 1)));
     }
 
     @Test
-    void actualizar_lanzaConflictoSiIsbnPerteneceAOtroLibro() {
+    void actualizar_lanza409SiIsbnPerteneceAOtroLibro() {
         when(repository.findById(1L)).thenReturn(Optional.of(libro(1L, 5)));
         when(repository.existsByIsbnAndIdNot("9780134685991", 1L)).thenReturn(true);
 
-        assertThrows(IsbnDuplicadoException.class,
-                () -> service.actualizar(1L, request("9780134685991", 1)));
+        assertEstado(HttpStatus.CONFLICT, () -> service.actualizar(1L, dto("9780134685991", 1)));
         verify(repository, never()).save(any(LibroEntity.class));
     }
 
@@ -154,10 +155,10 @@ class LibroServiceTest {
     }
 
     @Test
-    void eliminar_lanzaNotFoundSiNoExiste() {
+    void eliminar_lanza404SiNoExiste() {
         when(repository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThrows(LibroNoEncontradoException.class, () -> service.eliminar(99L));
+        assertEstado(HttpStatus.NOT_FOUND, () -> service.eliminar(99L));
         verify(repository, never()).delete(any(LibroEntity.class));
     }
 
@@ -168,9 +169,7 @@ class LibroServiceTest {
         when(repository.findById(1L)).thenReturn(Optional.of(existente));
         when(repository.save(existente)).thenReturn(existente);
 
-        LibroDTO response = service.reservar(1L, reserva(3));
-
-        assertEquals(7, response.getStock());
+        assertEquals(7, service.reservar(1L, reserva(3)).getStock());
     }
 
     @Test
@@ -183,41 +182,39 @@ class LibroServiceTest {
     }
 
     @Test
-    void reservar_lanzaNotFoundSiLibroNoExiste() {
+    void reservar_lanza404SiLibroNoExiste() {
         when(repository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThrows(LibroNoEncontradoException.class, () -> service.reservar(99L, reserva(1)));
+        assertEstado(HttpStatus.NOT_FOUND, () -> service.reservar(99L, reserva(1)));
     }
 
     @Test
-    void reservar_lanzaBadRequestSiCantidadEsCero() {
+    void reservar_lanza400SiCantidadEsCero() {
         when(repository.findById(1L)).thenReturn(Optional.of(libro(1L, 10)));
 
-        assertThrows(CantidadInvalidaException.class, () -> service.reservar(1L, reserva(0)));
+        assertEstado(HttpStatus.BAD_REQUEST, () -> service.reservar(1L, reserva(0)));
     }
 
     @Test
-    void reservar_lanzaBadRequestSiCantidadEsNegativa() {
+    void reservar_lanza400SiCantidadEsNegativa() {
         when(repository.findById(1L)).thenReturn(Optional.of(libro(1L, 10)));
 
-        assertThrows(CantidadInvalidaException.class, () -> service.reservar(1L, reserva(-5)));
+        assertEstado(HttpStatus.BAD_REQUEST, () -> service.reservar(1L, reserva(-5)));
         verify(repository, never()).save(any(LibroEntity.class));
     }
 
     @Test
-    void reservar_lanzaConflictSiNoHayStock() {
+    void reservar_lanza409SiNoHayStock() {
         when(repository.findById(1L)).thenReturn(Optional.of(libro(1L, 0)));
 
-        assertThrows(SinStockException.class, () -> service.reservar(1L, reserva(1)));
+        assertEstado(HttpStatus.CONFLICT, () -> service.reservar(1L, reserva(1)));
     }
 
     @Test
-    void reservar_lanzaUnprocessableSiCantidadSuperaElStock() {
+    void reservar_lanza422SiCantidadSuperaElStock() {
         when(repository.findById(1L)).thenReturn(Optional.of(libro(1L, 10)));
 
-        StockInsuficienteException ex = assertThrows(StockInsuficienteException.class,
-                () -> service.reservar(1L, reserva(100)));
-        assertEquals("Stock insuficiente: se solicitaron 100 ejemplares y solo hay 10", ex.getMessage());
+        assertEstado(HttpStatus.UNPROCESSABLE_ENTITY, () -> service.reservar(1L, reserva(100)));
         verify(repository, never()).save(any(LibroEntity.class));
     }
 }

@@ -1,22 +1,20 @@
 package com.cibertec.biblioteca.controllers;
 
+import com.cibertec.biblioteca.configuration.GlobalExceptionHandler;
+import com.cibertec.biblioteca.configuration.LibroModelAssembler;
 import com.cibertec.biblioteca.models.LibroDTO;
 import com.cibertec.biblioteca.models.ReservaDTO;
-import com.cibertec.biblioteca.exceptions.CantidadInvalidaException;
-import com.cibertec.biblioteca.configuration.GlobalExceptionHandler;
-import com.cibertec.biblioteca.exceptions.IsbnDuplicadoException;
-import com.cibertec.biblioteca.exceptions.LibroNoEncontradoException;
-import com.cibertec.biblioteca.exceptions.SinStockException;
-import com.cibertec.biblioteca.exceptions.StockInsuficienteException;
 import com.cibertec.biblioteca.services.ILibroService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -37,6 +35,7 @@ class LibroControllerTest {
 
     private static final String VALIDO =
             "{\"titulo\":\"Clean Code\",\"autor\":\"Robert C. Martin\",\"isbn\":\"9780132350884\",\"stock\":10}";
+    private static final String RESERVA_3 = "{\"cantidad\":3}";
 
     @Mock
     private ILibroService service;
@@ -45,20 +44,24 @@ class LibroControllerTest {
 
     @BeforeEach
     void preparar() {
-        LibroController controller = new LibroController(service);
+        LibroController controller = new LibroController(service, new LibroModelAssembler());
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }
 
     private LibroDTO respuesta(Long id, int stock) {
-        LibroDTO response = new LibroDTO();
-        response.setId(id);
-        response.setTitulo("Clean Code");
-        response.setAutor("Robert C. Martin");
-        response.setIsbn("9780132350884");
-        response.setStock(stock);
-        return response;
+        LibroDTO dto = new LibroDTO();
+        dto.setId(id);
+        dto.setTitulo("Clean Code");
+        dto.setAutor("Robert C. Martin");
+        dto.setIsbn("9780132350884");
+        dto.setStock(stock);
+        return dto;
+    }
+
+    private ResponseStatusException estado(HttpStatus status) {
+        return new ResponseStatusException(status, "mensaje de prueba");
     }
 
     // ------------------------------ POST -------------------------------
@@ -106,8 +109,7 @@ class LibroControllerTest {
 
     @Test
     void crear_devuelve409SiIsbnDuplicado() throws Exception {
-        when(service.crear(any(LibroDTO.class)))
-                .thenThrow(new IsbnDuplicadoException("9780132350884"));
+        when(service.crear(any(LibroDTO.class))).thenThrow(estado(HttpStatus.CONFLICT));
 
         mockMvc.perform(post("/api/libros").contentType(MediaType.APPLICATION_JSON).content(VALIDO))
                 .andExpect(status().isConflict())
@@ -144,7 +146,7 @@ class LibroControllerTest {
 
     @Test
     void buscar_devuelve404SiNoExiste() throws Exception {
-        when(service.buscarPorId(100L)).thenThrow(new LibroNoEncontradoException(100L));
+        when(service.buscarPorId(100L)).thenThrow(estado(HttpStatus.NOT_FOUND));
 
         mockMvc.perform(get("/api/libros/100"))
                 .andExpect(status().isNotFound())
@@ -183,8 +185,7 @@ class LibroControllerTest {
 
     @Test
     void actualizar_devuelve404SiNoExiste() throws Exception {
-        when(service.actualizar(eq(99L), any(LibroDTO.class)))
-                .thenThrow(new LibroNoEncontradoException(99L));
+        when(service.actualizar(eq(99L), any(LibroDTO.class))).thenThrow(estado(HttpStatus.NOT_FOUND));
 
         mockMvc.perform(put("/api/libros/99").contentType(MediaType.APPLICATION_JSON).content(VALIDO))
                 .andExpect(status().isNotFound());
@@ -192,8 +193,7 @@ class LibroControllerTest {
 
     @Test
     void actualizar_devuelve409SiIsbnPerteneceAOtroLibro() throws Exception {
-        when(service.actualizar(eq(1L), any(LibroDTO.class)))
-                .thenThrow(new IsbnDuplicadoException("9780132350884"));
+        when(service.actualizar(eq(1L), any(LibroDTO.class))).thenThrow(estado(HttpStatus.CONFLICT));
 
         mockMvc.perform(put("/api/libros/1").contentType(MediaType.APPLICATION_JSON).content(VALIDO))
                 .andExpect(status().isConflict());
@@ -208,15 +208,13 @@ class LibroControllerTest {
 
     @Test
     void eliminar_devuelve404SiNoExiste() throws Exception {
-        doThrow(new LibroNoEncontradoException(99L)).when(service).eliminar(99L);
+        doThrow(estado(HttpStatus.NOT_FOUND)).when(service).eliminar(99L);
 
         mockMvc.perform(delete("/api/libros/99"))
                 .andExpect(status().isNotFound());
     }
 
     // ----------------------------- RESERVAS ----------------------------
-    private static final String RESERVA_3 = "{\"cantidad\":3}";
-
     @Test
     void reservar_devuelve200() throws Exception {
         when(service.reservar(eq(1L), any(ReservaDTO.class))).thenReturn(respuesta(1L, 7));
@@ -234,8 +232,7 @@ class LibroControllerTest {
 
     @Test
     void reservar_devuelve400SiLaCantidadEsInvalida() throws Exception {
-        when(service.reservar(eq(1L), any(ReservaDTO.class)))
-                .thenThrow(new CantidadInvalidaException("La cantidad a reservar debe ser mayor que cero"));
+        when(service.reservar(eq(1L), any(ReservaDTO.class))).thenThrow(estado(HttpStatus.BAD_REQUEST));
 
         mockMvc.perform(post("/api/libros/1/reservas").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"cantidad\":-5}"))
@@ -244,8 +241,7 @@ class LibroControllerTest {
 
     @Test
     void reservar_devuelve404SiElLibroNoExiste() throws Exception {
-        when(service.reservar(eq(99L), any(ReservaDTO.class)))
-                .thenThrow(new LibroNoEncontradoException(99L));
+        when(service.reservar(eq(99L), any(ReservaDTO.class))).thenThrow(estado(HttpStatus.NOT_FOUND));
 
         mockMvc.perform(post("/api/libros/99/reservas").contentType(MediaType.APPLICATION_JSON).content(RESERVA_3))
                 .andExpect(status().isNotFound());
@@ -253,8 +249,7 @@ class LibroControllerTest {
 
     @Test
     void reservar_devuelve409SiNoHayStock() throws Exception {
-        when(service.reservar(eq(1L), any(ReservaDTO.class)))
-                .thenThrow(new SinStockException("Clean Code"));
+        when(service.reservar(eq(1L), any(ReservaDTO.class))).thenThrow(estado(HttpStatus.CONFLICT));
 
         mockMvc.perform(post("/api/libros/1/reservas").contentType(MediaType.APPLICATION_JSON).content(RESERVA_3))
                 .andExpect(status().isConflict());
@@ -262,8 +257,7 @@ class LibroControllerTest {
 
     @Test
     void reservar_devuelve422SiLaCantidadSuperaElStock() throws Exception {
-        when(service.reservar(eq(1L), any(ReservaDTO.class)))
-                .thenThrow(new StockInsuficienteException(100, 10));
+        when(service.reservar(eq(1L), any(ReservaDTO.class))).thenThrow(estado(HttpStatus.UNPROCESSABLE_ENTITY));
 
         mockMvc.perform(post("/api/libros/1/reservas").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"cantidad\":100}"))
