@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/** Cuerpo de la petición (LibroRequest) y de la respuesta (LibroResponse) del swagger. */
+
 public class LibroDTO {
 
     private Long id;

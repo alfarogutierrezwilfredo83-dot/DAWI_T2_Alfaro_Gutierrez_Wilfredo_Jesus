@@ -32,39 +32,35 @@ public class LibroController {
         this.assembler = assembler;
     }
 
-    // POST /api/libros  -> 201 / 400 / 409
+
     @PostMapping
     public ResponseEntity<EntityModel<LibroDTO>> crear(@Valid @RequestBody LibroDTO libro) {
         return ResponseEntity.status(HttpStatus.CREATED).body(assembler.toModel(service.crear(libro)));
     }
 
-    // GET /api/libros  -> 200
     @GetMapping
     public ResponseEntity<List<EntityModel<LibroDTO>>> listar() {
         return ResponseEntity.ok(service.listar().stream().map(assembler::toModel).toList());
     }
 
-    // GET /api/libros/{id}  -> 200 / 404
+
     @GetMapping("/{id}")
     public ResponseEntity<EntityModel<LibroDTO>> buscar(@PathVariable Long id) {
         return ResponseEntity.ok(assembler.toModel(service.buscarPorId(id)));
     }
 
-    // PUT /api/libros/{id}  -> 200 / 400 / 404 / 409
     @PutMapping("/{id}")
     public ResponseEntity<EntityModel<LibroDTO>> actualizar(@PathVariable Long id,
                                                             @Valid @RequestBody LibroDTO libro) {
         return ResponseEntity.ok(assembler.toModel(service.actualizar(id, libro)));
     }
 
-    // DELETE /api/libros/{id}  -> 204 / 404
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         service.eliminar(id);
         return ResponseEntity.noContent().build();
     }
 
-    // POST /api/libros/{id}/reservas  -> 200 / 400 / 404 / 409 / 422
     @PostMapping("/{id}/reservas")
     public ResponseEntity<EntityModel<LibroDTO>> reservar(@PathVariable Long id,
                                                           @Valid @RequestBody ReservaDTO reserva) {

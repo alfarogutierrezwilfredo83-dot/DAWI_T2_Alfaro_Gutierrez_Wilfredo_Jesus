@@ -20,7 +20,6 @@ public class LibroService implements ILibroService {
         this.repository = repository;
     }
 
-    // ---------------------------- mapeo ----------------------------
     private LibroDTO aDTO(LibroEntity entity) {
         LibroDTO dto = new LibroDTO();
         dto.setId(entity.getId());
@@ -43,7 +42,6 @@ public class LibroService implements ILibroService {
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró el libro con id " + id));
     }
 
-    // ---------------------------- casos de uso ----------------------------
     @Override
     @Transactional
     public LibroDTO crear(LibroDTO libro) {

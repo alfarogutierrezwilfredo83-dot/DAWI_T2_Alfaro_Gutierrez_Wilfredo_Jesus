@@ -64,7 +64,7 @@ class LibroControllerTest {
         return new ResponseStatusException(status, "mensaje de prueba");
     }
 
-    // ------------------------------ POST -------------------------------
+
     @Test
     void crear_devuelve201() throws Exception {
         when(service.crear(any(LibroDTO.class))).thenReturn(respuesta(1L, 10));
@@ -125,7 +125,6 @@ class LibroControllerTest {
                 .andExpect(jsonPath("$.message").value("Error interno del servidor"));
     }
 
-    // ------------------------------- GET -------------------------------
     @Test
     void listar_devuelve200() throws Exception {
         when(service.listar()).thenReturn(List.of(respuesta(1L, 5), respuesta(2L, 3)));
@@ -165,7 +164,7 @@ class LibroControllerTest {
                 .andExpect(status().isMethodNotAllowed());
     }
 
-    // ------------------------------- PUT -------------------------------
+
     @Test
     void actualizar_devuelve200() throws Exception {
         when(service.actualizar(eq(1L), any(LibroDTO.class))).thenReturn(respuesta(1L, 10));
@@ -199,7 +198,7 @@ class LibroControllerTest {
                 .andExpect(status().isConflict());
     }
 
-    // ------------------------------ DELETE -----------------------------
+
     @Test
     void eliminar_devuelve204() throws Exception {
         mockMvc.perform(delete("/api/libros/1"))
@@ -214,7 +213,6 @@ class LibroControllerTest {
                 .andExpect(status().isNotFound());
     }
 
-    // ----------------------------- RESERVAS ----------------------------
     @Test
     void reservar_devuelve200() throws Exception {
         when(service.reservar(eq(1L), any(ReservaDTO.class))).thenReturn(respuesta(1L, 7));
@@ -264,4 +262,5 @@ class LibroControllerTest {
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.status").value(422));
     }
+
 }

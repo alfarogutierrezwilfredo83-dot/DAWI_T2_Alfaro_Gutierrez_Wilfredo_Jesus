@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
-/** Convierte un LibroDTO en un recurso con enlaces (self y listado). */
+
 @Component
 public class LibroModelAssembler implements RepresentationModelAssembler<LibroDTO, EntityModel<LibroDTO>> {
 
