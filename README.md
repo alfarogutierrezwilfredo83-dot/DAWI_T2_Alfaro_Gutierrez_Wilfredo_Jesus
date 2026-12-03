@@ -1,4 +1,4 @@
-# DAWI_T1_Alfaro_Gutierrez_Wilfredo_Jesus
+# DAWI_T2_Alfaro_Gutierrez_Wilfredo_Jesus
 
 API REST de Biblioteca: Spring Boot 3.3 + Spring Data JPA + MySQL (Java 17).
 

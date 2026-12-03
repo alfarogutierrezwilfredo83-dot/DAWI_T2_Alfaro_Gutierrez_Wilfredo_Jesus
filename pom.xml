@@ -11,9 +11,9 @@
     </parent>
 
     <groupId>com.cibertec</groupId>
-    <artifactId>DAWI_T1_Alfaro_Gutierrez_Wilfredo_Jesus</artifactId>
+    <artifactId>DAWI_T2_Alfaro_Gutierrez_Wilfredo_Jesus</artifactId>
     <version>1.0.0</version>
-    <name>DAWI_T1_Alfaro_Gutierrez_Wilfredo_Jesus</name>
+    <name>DAWI_T2_Alfaro_Gutierrez_Wilfredo_Jesus</name>
     <description>API REST de Biblioteca (libros y reservas)</description>
 
     <properties>

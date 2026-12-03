@@ -3,7 +3,7 @@ server:
 
 spring:
   application:
-    name: DAWI_T1_Alfaro_Gutierrez_Wilfredo_Jesus
+    name: DAWI_T2_Alfaro_Gutierrez_Wilfredo_Jesus
   datasource:
     # Ajuste usuario y clave de su MySQL
     url: jdbc:mysql://localhost:3306/biblioteca?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Lima
